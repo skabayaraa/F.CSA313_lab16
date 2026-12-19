@@ -143,4 +143,21 @@ class TicketPricingTest {
     void finalPriceRejectsInvalidInput(int age, boolean weekend, int groupSize) {
         assertThrows(IllegalArgumentException.class, () -> tp.finalPrice(age, weekend, groupSize));
     }
+
+    // ---------- Шинж чанарын (property-based) шалгалт: бүх хүчинтэй оролтоор ----------
+
+    @Test
+    @DisplayName("finalPrice: үнэ хэзээ ч сөрөг биш, амралтын өдөр хямд биш, бүлэг үнэтэй биш")
+    void finalPricePropertiesHoldForAllValidInputs() {
+        for (int age = 0; age <= 120; age++) {
+            for (int groupSize = 1; groupSize <= 20; groupSize++) {
+                int weekday = tp.finalPrice(age, false, groupSize);
+                int weekend = tp.finalPrice(age, true, groupSize);
+                int single = tp.finalPrice(age, false, 1);
+                assertTrue(weekday >= 0, "сөрөг үнэ: age=" + age + ", group=" + groupSize);
+                assertTrue(weekend >= weekday, "амралтын өдөр хямд: age=" + age + ", group=" + groupSize);
+                assertTrue(weekday <= single, "бүлгийн үнэ ганцаарчилсанаас их: age=" + age + ", group=" + groupSize);
+            }
+        }
+    }
 }
