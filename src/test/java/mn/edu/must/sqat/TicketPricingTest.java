@@ -133,9 +133,10 @@ class TicketPricingTest {
     }
 
     @ParameterizedTest(name = "T: finalPrice({0}, {1}, {2}) -> IllegalArgumentException")
-    @DisplayName("finalPrice: хүчингүй оролт (T11, T22, T23)")
+    @DisplayName("finalPrice: хүчингүй оролт (T11, T22, T23 + сөрөг groupSize)")
     @CsvSource({
         "30, false, 0",
+        "30, false, -5",
         "-1, false, 1",
         "121, true, 10"
     })
