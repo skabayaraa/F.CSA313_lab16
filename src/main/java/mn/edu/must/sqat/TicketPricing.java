@@ -52,6 +52,7 @@ public final class TicketPricing {
         }
         int price = basePrice(age);
         if (weekend) {
+            // 20% нэмэгдэл = price / 5 (бүхэл хуваалт). Бүх суурь үнэ 5-д хуваагддаг тул таслалт гарахгүй.
             price = price + price / 5;
         }
         if (groupSize >= 10) {
