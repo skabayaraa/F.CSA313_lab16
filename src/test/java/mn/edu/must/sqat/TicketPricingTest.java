@@ -6,17 +6,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * ЭХЛЭЛИЙН тестүүд — ангиудын ДУНДААС авсан "аюулгүй" утгууд.
+ * ЭХЛЭЛИЙН 8 тест (регресс) + спецификациас (test-design.md) гаргасан EP/BVA тестүүд.
  *
- * <p>Эдгээр бүгд ногоон. Гэхдээ Лаб 9, 11-ийн сургамжийг сана:
- * хамралт өндөр, тест ногоон байлаа гээд код зөв гэсэн үг БИШ.
- * Таны ажил: спецификациас ЗААГ утгын тестүүд нэмж зөрүүг илрүүлэх.</p>
+ * <p>Хүлээгдэх утга бүрийг TicketPricing-ийн Javadoc спецификациас тооцсон.</p>
  */
 class TicketPricingTest {
 
     private final TicketPricing tp = new TicketPricing();
+
+    // ---------- Эхлэлийн 8 тест (регресс) ----------
 
     @Test
     @DisplayName("basePrice: багачууд (3 нас) үнэгүй")
@@ -58,7 +61,7 @@ class TicketPricingTest {
     @DisplayName("finalPrice: амралтын өдөр үнэ нэмэгддэг (СУЛ тест!)")
     void weekendCostsMore() {
         // Лаб 11-ийн 'сул assert'-ын жишээ: чиглэлийг л шалгаж байна, ХЭМЖЭЭГ биш.
-        // Спецификаци яг хэд гэж хэлж байгааг тестээр шалгах нь ТАНЫ даалгавар.
+        // Яг хэмжээг weekendSurchargeIsTwentyPercent шалгана.
         assertTrue(tp.finalPrice(30, true, 1) > tp.finalPrice(30, false, 1));
     }
 
@@ -66,5 +69,77 @@ class TicketPricingTest {
     @DisplayName("finalPrice: 10 хүний бүлэг, энгийн өдөр 8500")
     void groupDiscountWeekday() {
         assertEquals(8500, tp.finalPrice(30, false, 10));
+    }
+
+    // ---------- basePrice: EP + BVA (T1–T10) ----------
+
+    @ParameterizedTest(name = "T: basePrice({0}) = {1}")
+    @DisplayName("basePrice: ангиудын зааг утгууд (T2–T9)")
+    @CsvSource({
+        "0, 0",
+        "5, 0",
+        "6, 5000",
+        "17, 5000",
+        "18, 10000",
+        "64, 10000",
+        "65, 4000",
+        "120, 4000"
+    })
+    void basePriceAtBoundaries(int age, int expected) {
+        assertEquals(expected, tp.basePrice(age));
+    }
+
+    @ParameterizedTest(name = "T: basePrice({0}) -> IllegalArgumentException")
+    @DisplayName("basePrice: хүчингүй насны зааг (T1, T10)")
+    @ValueSource(ints = {-1, 121})
+    void basePriceRejectsInvalidAge(int age) {
+        assertThrows(IllegalArgumentException.class, () -> tp.basePrice(age));
+    }
+
+    // ---------- finalPrice: EP + BVA (T11–T23) ----------
+
+    @ParameterizedTest(name = "T: finalPrice({0}, {1}, {2}) = {3}")
+    @DisplayName("finalPrice: бүлгийн хэмжээний зааг (T12–T14)")
+    @CsvSource({
+        "30, false, 1, 10000",
+        "30, false, 9, 10000",
+        "30, false, 10, 8500"
+    })
+    void finalPriceGroupSizeBoundaries(int age, boolean weekend, int groupSize, int expected) {
+        assertEquals(expected, tp.finalPrice(age, weekend, groupSize));
+    }
+
+    @ParameterizedTest(name = "T: finalPrice({0}, true, 1) = {1}")
+    @DisplayName("finalPrice: амралтын өдөр яг 20% нэмэгдэл (T15–T18)")
+    @CsvSource({
+        "30, 12000",
+        "12, 6000",
+        "70, 4800",
+        "3, 0"
+    })
+    void weekendSurchargeIsTwentyPercent(int age, int expected) {
+        assertEquals(expected, tp.finalPrice(age, true, 1));
+    }
+
+    @ParameterizedTest(name = "T: finalPrice({0}, {1}, {2}) = {3}")
+    @DisplayName("finalPrice: нэмэгдлийн ДАРАА бүлгийн 15% хөнгөлөлт (T19–T21)")
+    @CsvSource({
+        "30, true, 10, 10200",
+        "12, true, 10, 5100",
+        "70, false, 10, 3400"
+    })
+    void groupDiscountAppliedAfterSurcharge(int age, boolean weekend, int groupSize, int expected) {
+        assertEquals(expected, tp.finalPrice(age, weekend, groupSize));
+    }
+
+    @ParameterizedTest(name = "T: finalPrice({0}, {1}, {2}) -> IllegalArgumentException")
+    @DisplayName("finalPrice: хүчингүй оролт (T11, T22, T23)")
+    @CsvSource({
+        "30, false, 0",
+        "-1, false, 1",
+        "121, true, 10"
+    })
+    void finalPriceRejectsInvalidInput(int age, boolean weekend, int groupSize) {
+        assertThrows(IllegalArgumentException.class, () -> tp.finalPrice(age, weekend, groupSize));
     }
 }
